@@ -16,6 +16,32 @@ const ARTICLES_DIR = path.join(ROOT, 'cikkek');
 const SITE_ORIGIN = 'https://radio69zsivanyok.hu';
 const FALLBACK_IMAGE = `${SITE_ORIGIN}/assets/R%C3%A1di%C3%B369.jpg`;
 
+// Kézzel kezelt cikk-előnézet: ez a cikk akkor is kapjon saját Facebook-kártyát,
+// ha a Supabase publikált cikklistájából átmenetileg kimarad.
+const MANUAL_PREVIEW_FALLBACKS = [
+  {
+    id: 'mikulas-latogatas-korhaz-gyermekosztaly-radio69',
+    title: 'Mikulás-látogatás a kórház gyermekosztályán',
+    category: 'Rádió69',
+    tag: 'KÖZÖSSÉGI AKCIÓ',
+    excerpt: 'A Rádió69 Mikulás-látogatása ajándékokkal és kedves meglepetésekkel visz örömteli pillanatokat a kórház gyermekosztályára.',
+    intro: 'A Rádió69 Mikulás-látogatása a kórház gyermekosztályán fekvő gyermekeknek szóló figyelmességről és közösségi összefogásról szól.',
+    image_url: 'assets/mikulas-gyermekosztaly-radio69.jpg',
+    image_alt: 'A Rádió69 Mikulás-látogatásának képe a kórház gyermekosztályához kapcsolódóan',
+    image_caption: '',
+    read_time: '2 perc',
+    body: [],
+    sources: [],
+    source_note: ''
+  }
+];
+
+// Ennél a cikknél mindig a GitHubra feltöltött saját fotót használjuk,
+// nem próbáljuk újra letölteni a 403-as külső képhivatkozást.
+const ARTICLE_IMAGE_OVERRIDES = new Map([
+  ['mikulas-latogatas-korhaz-gyermekosztaly-radio69', 'assets/mikulas-gyermekosztaly-radio69.jpg']
+]);
+
 export function escapeHtml(value = '') {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -402,6 +428,10 @@ async function main() {
   const { url, key } = await readSupabaseConfig();
   const articles = await fetchPublishedArticles({ url, key });
   const validArticles = articles.filter(item => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(textValue(item?.id)) && textValue(item?.title));
+  const publishedIds = new Set(validArticles.map(item => textValue(item.id)));
+  for (const fallbackArticle of MANUAL_PREVIEW_FALLBACKS) {
+    if (!publishedIds.has(fallbackArticle.id)) validArticles.push(fallbackArticle);
+  }
 
   // Fail safely if RLS/config returns no rows while old generated pages exist.
   if (validArticles.length === 0) {
@@ -427,8 +457,22 @@ async function main() {
     const canonicalUrl = staticArticleIds.has(id)
       ? `${SITE_ORIGIN}/cikkek/${encodeURIComponent(id)}.html`
       : `${SITE_ORIGIN}/cikk.html?id=${encodeURIComponent(id)}`;
-    const image = await mirrorArticleImage(article, nextDir, imageCache);
-    if (image.url.startsWith(`${SITE_ORIGIN}/social-previews/images/`)) mirroredImages += 1;
+    const overridePath = ARTICLE_IMAGE_OVERRIDES.get(id);
+    let image;
+    if (overridePath) {
+      const imageBuffer = await fs.readFile(path.join(ROOT, overridePath));
+      const info = imageFileInfo(imageBuffer, 'image/jpeg');
+      if (!info) throw new Error(`A helyi előnézeti kép nem támogatott: ${overridePath}`);
+      image = {
+        url: new URL(overridePath.split('/').map((part, index) => index === 0 ? part : encodeURIComponent(part)).join('/'), `${SITE_ORIGIN}/`).href,
+        type: info.mimeType,
+        dimensions: info.width > 0 && info.height > 0 ? { width: info.width, height: info.height } : null
+      };
+      console.log(`  Saját, helyi cikkfotó használata: ${id} -> ${overridePath}`);
+    } else {
+      image = await mirrorArticleImage(article, nextDir, imageCache);
+    }
+    if (image.url.startsWith(`${SITE_ORIGIN}/social-previews/images/`) || overridePath) mirroredImages += 1;
     await fs.writeFile(path.join(articleDir, 'index.html'), renderSocialPreview(article, {
       canonicalUrl, imageUrl: image.url, imageType: image.type, imageDimensions: image.dimensions
     }), 'utf8');
