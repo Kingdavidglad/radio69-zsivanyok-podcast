@@ -49,3 +49,8 @@ radio69-fcm.json
 .env
 .env.*
 !.env.example
+google-services.json
+supabase/.temp/
+*.zip
+*backup*
+index-hibas-backup.tsx
