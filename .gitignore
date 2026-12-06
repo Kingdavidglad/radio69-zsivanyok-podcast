@@ -26,3 +26,13 @@ yarn-debug.log*
 
 # Supabase helyi Edge Function titkok
 supabase/functions/.env
+
+google-services.json
+*.jks
+*.keystore
+*.p12
+*.pem
+credentials*.json
+service-account*.json
+*.zip
+*backup*
