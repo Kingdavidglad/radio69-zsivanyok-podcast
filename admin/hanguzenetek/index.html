@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#100d1c">
+  <title>Rádió69 – Hangüzenetek szerkesztőségi felület</title>
+  <style>
+    :root{color-scheme:dark;--bg:#100d1c;--panel:#1b1730;--panel2:#241e3d;--line:#393052;--text:#f7f3ff;--muted:#b8aecb;--purple:#a78bfa;--cyan:#67e8f9;--gold:#e8c06b;--green:#61c99a;--red:#fb7185}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#30204b 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    .wrap{width:min(980px,calc(100% - 32px));margin:0 auto;padding:34px 0 64px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}.mark{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#7c3aed,#06b6d4);display:grid;place-items:center;font-size:23px;box-shadow:0 10px 30px #0005}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--gold);font-weight:900}.brand h1{font-size:clamp(23px,4vw,34px);line-height:1.15;margin:3px 0 0}.sub{color:var(--muted);margin:7px 0 0;max-width:680px}
+    .panel{background:linear-gradient(145deg,#211b37,#171326);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 48px #0003}.login{max-width:480px;margin:34px auto}.panel h2{margin:0 0 7px;font-size:20px}.muted{color:var(--muted)}label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin:15px 0 6px}input,select{width:100%;background:#0e0b17;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px 13px;font:inherit;outline:none}input:focus,select:focus{border-color:var(--purple);box-shadow:0 0 0 3px #a78bfa22}
+    button{border:0;border-radius:11px;padding:11px 15px;font:800 12px system-ui;letter-spacing:.5px;cursor:pointer;background:var(--purple);color:#160e28}button:disabled{opacity:.5;cursor:wait}.secondary{background:#393052;color:var(--text)}.approve{background:var(--green);color:#092016}.reject{background:#572536;color:#ffe8ed}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:24px 0 16px}.toolbar .left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.toolbar select{width:auto;min-width:170px}.hidden{display:none!important}.status{border-radius:999px;padding:5px 9px;font-size:10px;font-weight:900;letter-spacing:.7px;background:#45355d;color:#e9ddff}.status.pending{background:#4b3b1a;color:#ffe5a6}.status.approved{background:#163d30;color:#a8f0cf}.status.rejected{background:#502236;color:#ffc1cd}.status.aired{background:#183c50;color:#b8edff}
+    .message{border:1px solid var(--line);background:#19152a;border-radius:16px;padding:17px;margin:12px 0}.message-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.message h3{margin:0;font-size:17px}.meta{font-size:12px;color:var(--muted);margin-top:4px}.dedication{margin:13px 0;color:#e4dcef;white-space:pre-wrap;overflow-wrap:anywhere}.audio-wrap{border-radius:12px;background:#0e0b17;padding:10px;margin:12px 0}audio{display:block;width:100%;height:42px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.notice{padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--muted);margin:14px 0}.notice.error{border-color:#7f344b;color:#ffc1cd;background:#501d3029}.notice.success{border-color:#286149;color:#b5f2d2;background:#163d3029}.empty{text-align:center;padding:35px 18px;color:var(--muted)}.foot{font-size:11px;color:#8f84a4;text-align:center;margin-top:25px}.topright{display:flex;gap:9px;align-items:center}.config-warning{border-color:#725a2c;background:#3d301b;color:#ffdfa0}
+    @media(max-width:600px){.wrap{width:calc(100% - 22px);padding-top:22px}.panel{padding:17px}.message-top{display:block}.message-top .status{display:inline-block;margin-top:9px}.toolbar{align-items:stretch}.toolbar .left{width:100%}.toolbar select{flex:1}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <div class="mark">🎙</div>
+      <div><div class="eyebrow">RÁDIÓ69 · ZSIVÁNY KLUB</div><h1>Hangüzenetek</h1></div>
+    </header>
+    <p class="sub">Szerkesztőségi ellenőrzőfelület. A beérkezett felvételeket itt meghallgathatod, majd jóváhagyhatod vagy elutasíthatod.</p>
+
+    <section id="configWarning" class="notice config-warning hidden"></section>
+
+    <section id="loginPanel" class="panel login">
+      <h2>Szerkesztőségi belépés</h2>
+      <p class="muted">A felület használatához külön, engedélyezett szerkesztőségi fiók szükséges.</p>
+      <form id="loginForm">
+        <label for="email">E-mail-cím</label><input id="email" type="email" autocomplete="username" required>
+        <label for="password">Jelszó</label><input id="password" type="password" autocomplete="current-password" required>
+        <div class="actions"><button id="loginButton" type="submit">BELÉPÉS</button></div>
+      </form>
+      <div id="loginNotice" class="notice hidden" role="status"></div>
+    </section>
+
+    <section id="adminPanel" class="hidden">
+      <div class="toolbar">
+        <div class="left"><span class="eyebrow">MODERÁLÁS</span><select id="statusFilter" aria-label="Hangüzenetek szűrése"><option value="pending">Elbírálásra vár</option><option value="approved">Jóváhagyott</option><option value="rejected">Elutasított</option><option value="aired">Adásba került</option><option value="all">Összes üzenet</option></select><button id="refreshButton" class="secondary" type="button">FRISSÍTÉS</button></div>
+        <div class="topright"><span id="signedInAs" class="meta"></span><button id="logoutButton" class="secondary" type="button">KILÉPÉS</button></div>
+      </div>
+      <div id="listNotice" class="notice hidden" role="status"></div>
+      <div id="messageList"></div>
+    </section>
+    <footer class="foot">A hangfelvételek privát tárhelyen maradnak. A lejátszási hivatkozások rövid ideig érvényesek.</footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Csak a Supabase projekt URL-jét és a Publishable key-t töltsd ki.
+    // A service_role / secret key-t SOHA ne másold ebbe a fájlba.
+    const SUPABASE_URL = 'https://ngfjygdohrntxznarxre.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_jGFBQTyYnbfLEueTjFdUOQ_s3WcmEIA';
+    const BUCKET = 'radio69-voice-messages';
+    const SIGNED_URL_SECONDS = 300;
+
+    const $ = (id) => document.getElementById(id);
+    const cfgMissing = SUPABASE_URL.startsWith('IDE_') || SUPABASE_PUBLISHABLE_KEY.startsWith('IDE_');
+    let supabaseClient = null;
+    if (!cfgMissing && window.supabase?.createClient) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    }
+    function showNotice(target, message, type = '') {
+      target.textContent = message;
+      target.className = `notice ${type}`.trim();
+      target.classList.remove('hidden');
+    }
+    function hideNotice(target) { target.classList.add('hidden'); target.textContent = ''; }
+    function formatDate(value) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? 'Ismeretlen dátum' : new Intl.DateTimeFormat('hu-HU', {dateStyle:'medium', timeStyle:'short'}).format(date);
+    }
+    function statusLabel(status) {
+      return ({pending:'FÜGGŐBEN',approved:'JÓVÁHAGYVA',rejected:'ELUTASÍTVA',aired:'ADÁSBAN'})[status] || status.toUpperCase();
+    }
+
+    async function checkAdminAndShow(user) {
+      $('signedInAs').textContent = user?.email || 'Szerkesztőségi fiók';
+      $('loginPanel').classList.add('hidden');
+      $('adminPanel').classList.remove('hidden');
+      const result = await supabaseClient.rpc('radio69_admin_list_voice_messages', { p_status: 'pending' });
+      if (result.error) {
+        $('adminPanel').classList.add('hidden');
+        $('loginPanel').classList.remove('hidden');
+        await supabaseClient.auth.signOut();
+        showNotice($('loginNotice'), 'A fiók bejelentkezett, de nincs aktív hangüzenet-admin jogosultsága. Kérd az admin UID felvételét a Supabase engedélylistájába.', 'error');
+        return;
+      }
+      hideNotice($('loginNotice'));
+      await loadMessages();
+    }
+
+    async function loadMessages() {
+      const list = $('messageList');
+      const notice = $('listNotice');
+      hideNotice(notice);
+      list.innerHTML = '<div class="panel empty">Hangüzenetek betöltése…</div>';
+      const selectedStatus = $('statusFilter').value;
+      const { data, error } = await supabaseClient.rpc('radio69_admin_list_voice_messages', { p_status: selectedStatus });
+      if (error) {
+        list.innerHTML = '';
+        showNotice(notice, `Nem sikerült betölteni a hangüzeneteket: ${error.message}`, 'error');
+        return;
+      }
+      if (!data?.length) {
+        list.innerHTML = '<div class="panel empty">Ebben a kategóriában jelenleg nincs hangüzenet.</div>';
+        return;
+      }
+
+      const signedResults = await Promise.all(data.map(async (message) => {
+        const { data: signed, error: signedError } = await supabaseClient.storage.from(BUCKET).createSignedUrl(message.storage_path, SIGNED_URL_SECONDS);
+        return { message, signedUrl: signed?.signedUrl || '', signedError };
+      }));
+
+      list.innerHTML = signedResults.map(({message, signedUrl, signedError}) => {
+        const pending = message.message_status === 'pending';
+        const audio = signedUrl
+          ? `<audio controls preload="none" src="${escapeHtml(signedUrl)}">A böngésződ nem támogatja a hanglejátszást.</audio>`
+          : `<div class="notice error">A lejátszási hivatkozás nem hozható létre: ${escapeHtml(signedError?.message || 'Ismeretlen Storage-hiba')}</div>`;
+        const actions = pending ? `<div class="actions"><button class="approve" type="button" data-action="approve" data-id="${escapeHtml(message.message_id)}">JÓVÁHAGYÁS · +10 PONT</button><button class="reject" type="button" data-action="reject" data-id="${escapeHtml(message.message_id)}">ELUTASÍTÁS</button></div>` : '';
+        return `<article class="message">
+          <div class="message-top"><div><h3>${escapeHtml(message.display_name || 'Zsivány Hallgató')}</h3><div class="meta">${formatDate(message.created_at)} · ${Number(message.duration_seconds) || 0} mp</div></div><span class="status ${escapeHtml(message.message_status)}">${escapeHtml(statusLabel(message.message_status))}</span></div>
+          ${message.dedication ? `<p class="dedication">${escapeHtml(message.dedication)}</p>` : '<p class="meta">Nem érkezett kísérőüzenet.</p>'}
+          <div class="audio-wrap">${audio}</div>${actions}
+        </article>`;
+      }).join('');
+    }
+
+    $('loginForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!supabaseClient) return;
+      const button = $('loginButton');
+      button.disabled = true;
+      button.textContent = 'BELÉPÉS…';
+      hideNotice($('loginNotice'));
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+      button.disabled = false;
+      button.textContent = 'BELÉPÉS';
+      if (error) {
+        showNotice($('loginNotice'), `Nem sikerült belépni: ${error.message}`, 'error');
+        return;
+      }
+      await checkAdminAndShow(data.user);
+    });
+
+    $('refreshButton').addEventListener('click', () => void loadMessages());
+    $('statusFilter').addEventListener('change', () => void loadMessages());
+    $('logoutButton').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      $('adminPanel').classList.add('hidden');
+      $('loginPanel').classList.remove('hidden');
+      $('password').value = '';
+      showNotice($('loginNotice'), 'Sikeresen kijelentkeztél.', 'success');
+    });
+
+    $('messageList').addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-action][data-id]');
+      if (!button || button.disabled) return;
+      const action = button.dataset.action;
+      const messageId = button.dataset.id;
+      const isApprove = action === 'approve';
+      const question = isApprove
+        ? 'Jóváhagyod ezt a hangüzenetet? A beküldő automatikusan 10 Zsivány Klub-pontot kap.'
+        : 'Biztosan elutasítod ezt a hangüzenetet? Pont nem jár érte.';
+      if (!window.confirm(question)) return;
+      button.disabled = true;
+      const { error } = await supabaseClient.rpc('radio69_admin_review_voice_message', {
+        p_message_id: messageId,
+        p_new_status: isApprove ? 'approved' : 'rejected'
+      });
+      if (error) {
+        button.disabled = false;
+        showNotice($('listNotice'), `A módosítás nem sikerült: ${error.message}`, 'error');
+        return;
+      }
+      showNotice($('listNotice'), isApprove ? 'A hangüzenet jóváhagyva. A 10 pontot az adatbázis automatikusan jóváírta.' : 'A hangüzenet elutasítva. Pont nem került jóváírásra.', 'success');
+      await loadMessages();
+    });
+
+    (async function init() {
+      if (cfgMissing) {
+        showNotice($('configWarning'), 'Még nincs beállítva a Supabase projekt URL és a Publishable key. Az index.html fájl elején lévő két IDE_KERUL... értéket cseréld ki a radio69-zsivany-klub projekt API beállításaiból.', '');
+        return;
+      }
+      if (!supabaseClient) {
+        showNotice($('configWarning'), 'Nem sikerült betölteni a Supabase JavaScript klienst. Ellenőrizd az internetkapcsolatot.', 'error');
+        return;
+      }
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) {
+        showNotice($('loginNotice'), error.message, 'error');
+        return;
+      }
+      if (data.session?.user) await checkAdminAndShow(data.session.user);
+    })();
+  </script>
+</body>
+</html>
