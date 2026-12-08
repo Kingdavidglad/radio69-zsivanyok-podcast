@@ -126,7 +126,11 @@
         const audio = signedUrl
           ? `<audio controls preload="none" src="${escapeHtml(signedUrl)}">A böngésződ nem támogatja a hanglejátszást.</audio>`
           : `<div class="notice error">A lejátszási hivatkozás nem hozható létre: ${escapeHtml(signedError?.message || 'Ismeretlen Storage-hiba')}</div>`;
-        const actions = pending ? `<div class="actions"><button class="approve" type="button" data-action="approve" data-id="${escapeHtml(message.message_id)}">JÓVÁHAGYÁS · +10 PONT</button><button class="reject" type="button" data-action="reject" data-id="${escapeHtml(message.message_id)}">ELUTASÍTÁS</button></div>` : '';
+        const actions = pending
+          ? `<div class="actions"><button class="approve" type="button" data-action="approve" data-id="${escapeHtml(message.message_id)}">JÓVÁHAGYÁS · +10 PONT</button><button class="reject" type="button" data-action="reject" data-id="${escapeHtml(message.message_id)}">ELUTASÍTÁS</button></div>`
+          : ['approved','rejected'].includes(message.message_status)
+            ? `<div class="actions"><button class="secondary" type="button" data-action="notify" data-id="${escapeHtml(message.message_id)}">PUSH ÉRTESÍTÉS ÚJRAKÜLDÉSE</button></div>`
+            : '';
         return `<article class="message">
           <div class="message-top"><div><h3>${escapeHtml(message.display_name || 'Zsivány Hallgató')}</h3><div class="meta">${formatDate(message.created_at)} · ${Number(message.duration_seconds) || 0} mp</div></div><span class="status ${escapeHtml(message.message_status)}">${escapeHtml(statusLabel(message.message_status))}</span></div>
           ${message.dedication ? `<p class="dedication">${escapeHtml(message.dedication)}</p>` : '<p class="meta">Nem érkezett kísérőüzenet.</p>'}
@@ -162,11 +166,44 @@
       showNotice($('loginNotice'), 'Sikeresen kijelentkeztél.', 'success');
     });
 
+    async function sendVoiceStatusPush(messageId) {
+      const { data, error } = await supabaseClient.functions.invoke('radio69-voice-status-push', {
+        body: { messageId }
+      });
+      if (error) throw new Error(error.message || 'A push értesítés küldése nem sikerült.');
+      if (data?.error) throw new Error(data.error);
+      return data || {};
+    }
+
     $('messageList').addEventListener('click', async (event) => {
       const button = event.target.closest('button[data-action][data-id]');
       if (!button || button.disabled) return;
       const action = button.dataset.action;
       const messageId = button.dataset.id;
+
+      if (action === 'notify') {
+        if (!window.confirm('Újra megpróbálod elküldeni az elbírálási értesítést?')) return;
+        button.disabled = true;
+        showNotice($('listNotice'), 'Push értesítés küldése…');
+        try {
+          const pushResult = await sendVoiceStatusPush(messageId);
+          if (pushResult.skipped) {
+            showNotice($('listNotice'), 'Az elbírálás megmaradt, de a beküldő nem kapcsolta be a push értesítéseket.', '');
+          } else if (pushResult.alreadySent) {
+            showNotice($('listNotice'), 'Ehhez az elbíráláshoz már teljesen sikeres pushküldés történt.', 'success');
+          } else if (pushResult.failedCount > 0) {
+            showNotice($('listNotice'), `Push eredmény: ${pushResult.sentCount || 0}/${pushResult.recipientCount || 0} elfogadva. Próbálkozhatsz újra.`, 'error');
+          } else {
+            showNotice($('listNotice'), `A push értesítést az Expo elfogadta (${pushResult.sentCount || 0} készülék).`, 'success');
+          }
+        } catch (pushError) {
+          showNotice($('listNotice'), `Az értesítés nem ment ki: ${pushError.message || 'Ismeretlen hiba'}`, 'error');
+        } finally {
+          button.disabled = false;
+        }
+        return;
+      }
+
       const isApprove = action === 'approve';
       const question = isApprove
         ? 'Jóváhagyod ezt a hangüzenetet? A beküldő automatikusan 10 Zsivány Klub-pontot kap.'
@@ -182,7 +219,23 @@
         showNotice($('listNotice'), `A módosítás nem sikerült: ${error.message}`, 'error');
         return;
       }
-      showNotice($('listNotice'), isApprove ? 'A hangüzenet jóváhagyva. A 10 pontot az adatbázis automatikusan jóváírta.' : 'A hangüzenet elutasítva. Pont nem került jóváírásra.', 'success');
+
+      const moderationSuccess = isApprove
+        ? 'A hangüzenet jóváhagyva. A 10 pontot az adatbázis automatikusan jóváírta.'
+        : 'A hangüzenet elutasítva. Pont nem került jóváírásra.';
+      showNotice($('listNotice'), `${moderationSuccess} Push értesítés küldése…`, 'success');
+      try {
+        const pushResult = await sendVoiceStatusPush(messageId);
+        if (pushResult.skipped) {
+          showNotice($('listNotice'), `${moderationSuccess} A beküldő nem kapcsolta be az elbírálási push értesítést.`, 'success');
+        } else if (pushResult.failedCount > 0) {
+          showNotice($('listNotice'), `${moderationSuccess} A pushküldés részben sikertelen (${pushResult.sentCount || 0}/${pushResult.recipientCount || 0}). Az elbírált üzeneteknél újra próbálható.`, 'error');
+        } else {
+          showNotice($('listNotice'), `${moderationSuccess} A push értesítést az Expo elfogadta (${pushResult.sentCount || 0} készülék).`, 'success');
+        }
+      } catch (pushError) {
+        showNotice($('listNotice'), `${moderationSuccess} Figyelem: a push értesítés nem ment ki (${pushError.message || 'ismeretlen hiba'}). Az elbírált üzeneteknél újra próbálható.`, 'error');
+      }
       await loadMessages();
     });
 
