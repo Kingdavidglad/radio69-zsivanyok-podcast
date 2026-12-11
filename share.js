@@ -204,28 +204,26 @@
     ).href;
 
     try {
-      // Prefer the revision-specific static page: Facebook cannot execute the
-      // JavaScript on cikk.html, whose fallback OG image is only the radio logo.
+      // A cikk saját statikus előnézete csak akkor használható, ha valóban létezik.
+      // Hiányzó oldal esetén az eredeti cikk URL-jét adjuk át, így a megosztás nem vezet 404-re.
       const response = await fetch(previewUrl, { cache: 'no-store' });
-      if (response.ok) {
-        const html = await response.text();
-        const previewDocument = new DOMParser().parseFromString(html, 'text/html');
-        const ogUrl = previewDocument.querySelector('meta[property="og:url"]')?.getAttribute('content');
-        if (ogUrl) {
-          const resolved = new URL(ogUrl, pageUrl.origin);
-          const expectedPath = new URL(previewUrl).pathname;
-          if (resolved.origin === pageUrl.origin && resolved.pathname === expectedPath) {
-            return resolved.href;
-          }
+      if (!response.ok) return article.url;
+
+      const html = await response.text();
+      const previewDocument = new DOMParser().parseFromString(html, 'text/html');
+      const ogUrl = previewDocument.querySelector('meta[property="og:url"]')?.getAttribute('content');
+      if (ogUrl) {
+        const resolved = new URL(ogUrl, pageUrl.origin);
+        const expectedPath = new URL(previewUrl).pathname;
+        if (resolved.origin === pageUrl.origin && resolved.pathname === expectedPath) {
+          return resolved.href;
         }
       }
     } catch (error) {
-      // Still use the static article preview below. Never fall back to cikk.html
-      // for a known article ID, because social crawlers see its generic logo.
+      // Hálózati vagy feldolgozási hiba esetén is a működő cikkoldal marad a cél.
     }
 
-    // This static page contains the article-specific Open Graph image and title.
-    return previewUrl;
+    return article.url;
   };
 
   const setShareActionsReady = ready => {
@@ -252,9 +250,7 @@
     const requestedArticle = activeArticle;
     ensureDialog();
     overlay.querySelector('#radio69ShareArticleTitle').textContent = activeArticle.title;
-    showStatus('A cikk saját Facebook-előnézetének előkészítése…');
-    // Do not let the user open Facebook while the original cikk.html URL is
-    // still attached to the share controls; that page has only the generic logo.
+    showStatus('A cikk saját Facebook-előnézetének ellenőrzése…');
     setShareActionsReady(false);
     overlay.hidden = false;
     document.body.classList.add('radio69-share-open');
@@ -267,7 +263,7 @@
     setShareActionsReady(true);
     showStatus(resolvedUrl.includes('/social-previews/')
       ? 'Előkészült: a Facebook a cikk saját képét és címét tartalmazó oldalt kapja.'
-      : 'Nem sikerült külön cikkelőnézetet azonosítani; a közvetlen hivatkozás használható.');
+      : 'A külön előnézeti oldal nem érhető el; a működő cikkhivatkozást használjuk.');
   };
 
   document.addEventListener('click', event => {
