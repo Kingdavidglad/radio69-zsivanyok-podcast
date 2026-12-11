@@ -1,4 +1,4 @@
-/* Rádió69 PWA + tartós rádiólejátszó betöltése. */
+/* Rádió69 PWA + tartós rádiólejátszó + két külön stream hallgatószáma. */
 (() => {
   'use strict';
 
@@ -6,7 +6,8 @@
   window.__radio69PwaBootstrapInstalled = true;
 
   const TURBO_URL = 'https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.23/dist/turbo.es2017-umd.js';
-  const PLAYER_URL = '/radio69-stream-player.js?v=20261211-persistent-audio';
+  const PLAYER_URL = '/radio69-stream-player.js?v=20261211-persistent-audio-v2';
+  const COUNTS_URL = '/radio69-listener-counts.js?v=20261211-dual-mount-counts-5s';
   const isEditorPage = /(?:cikk-szerkeszto|admin-hozzaszolasok|admin-uzenetek)/i.test(location.pathname);
 
   function loadScript(id, src) {
@@ -31,18 +32,21 @@
     });
   }
 
-  if (!isEditorPage) {
-    // Az index.html már tartalmazza a lejátszó scriptjét: annak URL-jét frissítjük.
-    // A többi nyilvános oldalon ugyanazt a közös lejátszót töltjük be.
-    const existingPlayer = document.querySelector('script[src*="radio69-stream-player.js"]');
-    if (existingPlayer) existingPlayer.src = PLAYER_URL;
+  async function loadRadioFeatures() {
+    await loadScript('radio69TurboDrive', TURBO_URL);
 
-    loadScript('radio69TurboDrive', TURBO_URL)
-      .then(() => {
-        if (existingPlayer || window.__radio69PersistentPlayerInstalled) return null;
-        return loadScript('radio69PersistentPlayerScript', PLAYER_URL);
-      })
-      .catch(error => console.warn('A folyamatos oldalváltás vagy a rádiólejátszó nem töltődött be.', error));
+    const existingPlayer = document.querySelector('script[src*="radio69-stream-player.js"]');
+    if (existingPlayer && !window.__radio69PersistentPlayerInstalled) existingPlayer.remove();
+    if (!window.__radio69PersistentPlayerInstalled) {
+      await loadScript('radio69PersistentPlayerScript', PLAYER_URL);
+    }
+    await loadScript('radio69ListenerCountsScript', COUNTS_URL);
+  }
+
+  if (!isEditorPage) {
+    loadRadioFeatures().catch(error => {
+      console.warn('A folyamatos oldalváltás, a rádiólejátszó vagy a hallgatószám-kijelzés nem töltődött be.', error);
+    });
   }
 
   if ('serviceWorker' in navigator) {
