@@ -131,17 +131,24 @@
     paint();
   }
 
-  function paint() {
+    function paint() {
     for (const [key, count] of Object.entries(values)) {
       const display = count === null ? '—' : count.toLocaleString('hu-HU');
+      const title = count === null
+        ? `${CHANNELS[key].label}: a szerver nem adott külön hallgatószámot ehhez a csatolási ponthoz.`
+        : `${CHANNELS[key].label}: ${display} aktív hallgató`;
+
       document.querySelectorAll(`[data-r69-dual-count="${key}"]`).forEach(node => {
-        node.textContent = display;
-        node.title = count === null
-          ? `${CHANNELS[key].label}: a szerver nem adott külön hallgatószámot ehhez a csatolási ponthoz.`
-          : `${CHANNELS[key].label}: ${display} aktív hallgató`;
+        if (node.textContent !== display) node.textContent = display;
+        if (node.title !== title) node.title = title;
       });
+
+      const note = count === null
+        ? 'Az adat most nem érhető el.'
+        : 'A stream szerver élő adata.';
+
       document.querySelectorAll(`[data-r69-dual-note="${key}"]`).forEach(node => {
-        node.textContent = count === null ? 'Az adat most nem érhető el.' : 'A stream szerver élő adata.';
+        if (node.textContent !== note) node.textContent = note;
       });
     }
   }
